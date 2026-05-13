@@ -1,0 +1,672 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FlaskMCP · 语音合成</title>
+    <style>
+        :root {
+            --bg: #0f1117;
+            --surface: #1a1d27;
+            --surface2: #242836;
+            --border: #2e3348;
+            --text: #e4e6f0;
+            --text2: #8b8fa8;
+            --accent: #6c5ce7;
+            --accent2: #a29bfe;
+            --green: #00cec9;
+            --red: #ff6b6b;
+            --orange: #fdcb6e;
+            --radius: 12px;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+        }
+
+        /* Header */
+        .header {
+            background: var(--surface);
+            border-bottom: 1px solid var(--border);
+            padding: 16px 32px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .header h1 {
+            font-size: 20px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .header h1 .icon { font-size: 24px; }
+        .header .badge {
+            background: var(--accent);
+            color: #fff;
+            font-size: 11px;
+            padding: 3px 10px;
+            border-radius: 20px;
+            font-weight: 500;
+        }
+        .header-right {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+        .status-dot {
+            width: 8px; height: 8px;
+            background: var(--green);
+            border-radius: 50%;
+            display: inline-block;
+        }
+        .status-text { font-size: 13px; color: var(--text2); }
+
+        /* Layout */
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 24px;
+            display: grid;
+            grid-template-columns: 1fr 380px;
+            gap: 24px;
+        }
+
+        /* Cards */
+        .card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 24px;
+        }
+        .card-title {
+            font-size: 15px;
+            font-weight: 600;
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .card-title .icon { font-size: 18px; }
+
+        /* Form */
+        label {
+            display: block;
+            font-size: 13px;
+            color: var(--text2);
+            margin-bottom: 6px;
+            font-weight: 500;
+        }
+        textarea {
+            width: 100%;
+            min-height: 180px;
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 14px;
+            color: var(--text);
+            font-size: 15px;
+            line-height: 1.6;
+            resize: vertical;
+            font-family: inherit;
+            transition: border-color .2s;
+        }
+        textarea:focus {
+            outline: none;
+            border-color: var(--accent);
+        }
+        textarea::placeholder { color: var(--text2); opacity: .5; }
+        .char-count {
+            text-align: right;
+            font-size: 12px;
+            color: var(--text2);
+            margin-top: 4px;
+        }
+
+        select, input[type="number"] {
+            width: 100%;
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 10px 14px;
+            color: var(--text);
+            font-size: 14px;
+            font-family: inherit;
+            appearance: none;
+            cursor: pointer;
+            transition: border-color .2s;
+        }
+        select:focus, input[type="number"]:focus {
+            outline: none;
+            border-color: var(--accent);
+        }
+        .select-wrap {
+            position: relative;
+        }
+        .select-wrap::after {
+            content: '▾';
+            position: absolute;
+            right: 14px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text2);
+            pointer-events: none;
+            font-size: 12px;
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+            margin-top: 16px;
+        }
+        .form-group { margin-top: 16px; }
+
+        /* Speed Slider */
+        .speed-display {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .speed-value {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--accent2);
+        }
+        input[type="range"] {
+            width: 100%;
+            margin-top: 8px;
+            accent-color: var(--accent);
+            height: 6px;
+        }
+
+        /* Button */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 12px 28px;
+            border: none;
+            border-radius: 8px;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all .2s;
+            font-family: inherit;
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, var(--accent), #8b5cf6);
+            color: #fff;
+            width: 100%;
+            margin-top: 20px;
+        }
+        .btn-primary:hover { opacity: .9; transform: translateY(-1px); }
+        .btn-primary:disabled {
+            opacity: .5;
+            cursor: not-allowed;
+            transform: none;
+        }
+        .btn-sm {
+            padding: 8px 16px;
+            font-size: 13px;
+            border-radius: 6px;
+        }
+        .btn-outline {
+            background: transparent;
+            border: 1px solid var(--border);
+            color: var(--text);
+        }
+        .btn-outline:hover { border-color: var(--accent); color: var(--accent2); }
+
+        /* Audio Player */
+        .player-section { margin-top: 24px; }
+        .player-card {
+            background: var(--surface2);
+            border-radius: 10px;
+            padding: 20px;
+            display: none;
+        }
+        .player-card.visible { display: block; }
+        .player-info {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+        .player-info .filename {
+            font-size: 13px;
+            color: var(--text2);
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            max-width: 240px;
+        }
+        .player-info .filesize {
+            font-size: 12px;
+            color: var(--accent2);
+            background: rgba(108, 92, 231, .15);
+            padding: 3px 10px;
+            border-radius: 20px;
+        }
+        audio {
+            width: 100%;
+            margin-top: 8px;
+            border-radius: 8px;
+            height: 44px;
+        }
+
+        /* History */
+        .history-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            max-height: 480px;
+            overflow-y: auto;
+        }
+        .history-item {
+            background: var(--surface2);
+            border-radius: 8px;
+            padding: 12px 14px;
+            cursor: pointer;
+            transition: all .15s;
+            border: 1px solid transparent;
+        }
+        .history-item:hover { border-color: var(--accent); }
+        .history-item.active { border-color: var(--accent); background: rgba(108,92,231,.1); }
+        .history-item .hi-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .history-item .hi-voice {
+            font-size: 12px;
+            color: var(--accent2);
+            font-weight: 500;
+        }
+        .history-item .hi-size {
+            font-size: 11px;
+            color: var(--text2);
+        }
+        .history-item .hi-text {
+            font-size: 13px;
+            color: var(--text2);
+            margin-top: 6px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .history-empty {
+            text-align: center;
+            padding: 40px 20px;
+            color: var(--text2);
+            font-size: 14px;
+        }
+
+        /* Voice Filter Tabs */
+        .voice-tabs {
+            display: flex;
+            gap: 6px;
+            margin-bottom: 12px;
+            flex-wrap: wrap;
+        }
+        .voice-tab {
+            padding: 5px 14px;
+            border-radius: 20px;
+            font-size: 12px;
+            cursor: pointer;
+            border: 1px solid var(--border);
+            background: transparent;
+            color: var(--text2);
+            transition: all .15s;
+            font-family: inherit;
+        }
+        .voice-tab.active {
+            background: var(--accent);
+            border-color: var(--accent);
+            color: #fff;
+        }
+
+        /* Loading spinner */
+        .spinner {
+            display: inline-block;
+            width: 18px; height: 18px;
+            border: 2px solid rgba(255,255,255,.3);
+            border-top-color: #fff;
+            border-radius: 50%;
+            animation: spin .6s linear infinite;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        /* Toast */
+        .toast {
+            position: fixed;
+            bottom: 24px;
+            right: 24px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 14px 20px;
+            font-size: 14px;
+            box-shadow: 0 8px 32px rgba(0,0,0,.4);
+            transform: translateY(100px);
+            opacity: 0;
+            transition: all .3s;
+            z-index: 1000;
+            max-width: 360px;
+        }
+        .toast.show { transform: translateY(0); opacity: 1; }
+        .toast.error { border-color: var(--red); }
+        .toast.success { border-color: var(--green); }
+
+        /* Responsive */
+        @media (max-width: 860px) {
+            .container { grid-template-columns: 1fr; }
+        }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+    </style>
+</head>
+<body>
+
+<div class="header">
+    <h1><span class="icon">🔊</span> FlaskMCP 语音合成 <span class="badge">EdgeTTS</span></h1>
+    <div class="header-right">
+        <span class="status-dot"></span>
+        <span class="status-text">服务运行中</span>
+    </div>
+</div>
+
+<div class="container">
+    <!-- Left: Main Panel -->
+    <div>
+        <!-- Text Input -->
+        <div class="card">
+            <div class="card-title"><span class="icon">✏️</span> 文本输入</div>
+            <textarea id="textInput" placeholder="在此输入要合成的文本内容…&#10;&#10;例如：你好，我是FlaskMCP框架的语音合成助手，可以将文本转换为自然流畅的语音。" maxlength="5000"></textarea>
+            <div class="char-count"><span id="charCount">0</span> / 5000</div>
+
+            <!-- Voice & Speed -->
+            <div class="form-row">
+                <div>
+                    <label>语言</label>
+                    <div class="select-wrap">
+                        <select id="langSelect">
+                            <option value="zh-CN">中文普通话</option>
+                            <option value="zh-TW">中文(台湾)</option>
+                            <option value="zh-HK">中文(粤语)</option>
+                            <option value="en-US">English (US)</option>
+                            <option value="en-GB">English (UK)</option>
+                            <option value="ja-JP">日本語</option>
+                            <option value="ko-KR">한국어</option>
+                        </select>
+                    </div>
+                </div>
+                <div>
+                    <label>性别</label>
+                    <div class="select-wrap">
+                        <select id="genderSelect">
+                            <option value="">全部</option>
+                            <option value="female">女声</option>
+                            <option value="male">男声</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>声音</label>
+                <div class="select-wrap">
+                    <select id="voiceSelect">
+                        <option value="">加载中…</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <div class="speed-display">
+                    <label style="margin:0">语速</label>
+                    <span class="speed-value" id="speedValue">1.0x</span>
+                </div>
+                <input type="range" id="speedSlider" min="0.5" max="2.0" step="0.1" value="1.0">
+            </div>
+
+            <button class="btn btn-primary" id="synthesizeBtn" onclick="synthesize()">
+                🎙️ 开始合成
+            </button>
+        </div>
+
+        <!-- Audio Player -->
+        <div class="player-section">
+            <div class="player-card" id="playerCard">
+                <div class="player-info">
+                    <span class="filename" id="playerFilename">--</span>
+                    <span class="filesize" id="playerSize">--</span>
+                </div>
+                <audio id="audioPlayer" controls></audio>
+            </div>
+        </div>
+    </div>
+
+    <!-- Right: History -->
+    <div>
+        <div class="card">
+            <div class="card-title">
+                <span class="icon">📋</span> 合成历史
+                <span style="flex:1"></span>
+                <button class="btn btn-sm btn-outline" onclick="clearHistory()">清空</button>
+            </div>
+            <div class="history-list" id="historyList">
+                <div class="history-empty" id="historyEmpty">暂无合成记录</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const API = '';  // same origin
+let voices = [];
+let history = [];
+let currentAudioUrl = null;
+
+// ─── Init ───────────────────────────────────────────────────────────
+document.addEventListener('DOMContentLoaded', () => {
+    loadVoices();
+    document.getElementById('textInput').addEventListener('input', updateCharCount);
+    document.getElementById('speedSlider').addEventListener('input', e => {
+        document.getElementById('speedValue').textContent = parseFloat(e.target.value).toFixed(1) + 'x';
+    });
+    document.getElementById('langSelect').addEventListener('change', loadVoices);
+    document.getElementById('genderSelect').addEventListener('change', filterVoices);
+    updateCharCount();
+});
+
+function updateCharCount() {
+    const t = document.getElementById('textInput');
+    document.getElementById('charCount').textContent = t.value.length;
+}
+
+// ─── Load Voices via MCP ────────────────────────────────────────────
+async function loadVoices() {
+    const lang = document.getElementById('langSelect').value;
+    const gender = document.getElementById('genderSelect').value;
+    try {
+        const resp = await fetch(API + '/mcp', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                jsonrpc: '2.0',
+                method: 'tools/call',
+                params: {
+                    name: 'tts_list_voices',
+                    arguments: { language: lang, gender: gender }
+                },
+                id: 'v1'
+            })
+        });
+        const data = await resp.json();
+        const content = JSON.parse(data.result.content[0].text);
+        voices = content;
+        renderVoiceOptions();
+    } catch (e) {
+        showToast('加载声音列表失败: ' + e.message, 'error');
+    }
+}
+
+function filterVoices() {
+    loadVoices();
+}
+
+function renderVoiceOptions() {
+    const sel = document.getElementById('voiceSelect');
+    sel.innerHTML = '';
+    if (voices.length === 0) {
+        sel.innerHTML = '<option value="">未找到可用声音</option>';
+        return;
+    }
+    voices.forEach(v => {
+        const opt = document.createElement('option');
+        opt.value = v.id;
+        const genderLabel = v.gender === 'female' ? '♀' : '♂';
+        const personalities = (v.voice_personalities || []).join(', ');
+        opt.textContent = `${genderLabel} ${v.short_name || v.id}  —  ${v.name}${personalities ? '  (' + personalities + ')' : ''}`;
+        sel.appendChild(opt);
+    });
+}
+
+// ─── Synthesize ─────────────────────────────────────────────────────
+async function synthesize() {
+    const text = document.getElementById('textInput').value.trim();
+    if (!text) { showToast('请输入文本内容', 'error'); return; }
+
+    const voiceId = document.getElementById('voiceSelect').value;
+    if (!voiceId) { showToast('请选择一个声音', 'error'); return; }
+
+    const speed = parseFloat(document.getElementById('speedSlider').value);
+    const btn = document.getElementById('synthesizeBtn');
+
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner"></span> 合成中…';
+
+    try {
+        const resp = await fetch(API + '/mcp', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                jsonrpc: '2.0',
+                method: 'tools/call',
+                params: {
+                    name: 'tts_generate_audio',
+                    arguments: {
+                        text: text,
+                        voice_id: voiceId,
+                        speed: speed
+                    }
+                },
+                id: 'tts_' + Date.now()
+            })
+        });
+
+        const data = await resp.json();
+        if (data.result && !data.result.isError) {
+            const result = JSON.parse(data.result.content[0].text);
+            playAudio(result);
+            addHistory({ text, voiceId, speed, result });
+            showToast('合成成功！文件大小: ' + result.size, 'success');
+        } else {
+            const errText = data.result?.content?.[0]?.text || '未知错误';
+            showToast('合成失败: ' + errText, 'error');
+        }
+    } catch (e) {
+        showToast('请求失败: ' + e.message, 'error');
+    } finally {
+        btn.disabled = false;
+        btn.innerHTML = '🎙️ 开始合成';
+    }
+}
+
+// ─── Audio Player ───────────────────────────────────────────────────
+function playAudio(result) {
+    const card = document.getElementById('playerCard');
+    const audio = document.getElementById('audioPlayer');
+    const fname = document.getElementById('playerFilename');
+    const fsize = document.getElementById('playerSize');
+
+    // Build audio URL — serve from /audio/<filename>
+    const url = API + '/audio/' + result.name;
+    currentAudioUrl = url;
+
+    fname.textContent = result.name;
+    fsize.textContent = result.size;
+    audio.src = url;
+    card.classList.add('visible');
+    audio.play().catch(() => {});
+}
+
+// ─── History ────────────────────────────────────────────────────────
+function addHistory(item) {
+    history.unshift(item);
+    if (history.length > 50) history.pop();
+    renderHistory();
+}
+
+function renderHistory() {
+    const list = document.getElementById('historyList');
+    const empty = document.getElementById('historyEmpty');
+    if (history.length === 0) {
+        empty.style.display = 'block';
+        list.querySelectorAll('.history-item').forEach(el => el.remove());
+        return;
+    }
+    empty.style.display = 'none';
+    // Remove old items
+    list.querySelectorAll('.history-item').forEach(el => el.remove());
+    history.forEach((item, idx) => {
+        const el = document.createElement('div');
+        el.className = 'history-item' + (idx === 0 ? ' active' : '');
+        el.innerHTML = `
+            <div class="hi-top">
+                <span class="hi-voice">${item.voiceId} · ${item.speed}x</span>
+                <span class="hi-size">${item.result.size}</span>
+            </div>
+            <div class="hi-text">${escapeHtml(item.text)}</div>
+        `;
+        el.onclick = () => {
+            list.querySelectorAll('.history-item').forEach(e => e.classList.remove('active'));
+            el.classList.add('active');
+            playAudio(item.result);
+        };
+        list.appendChild(el);
+    });
+}
+
+function clearHistory() {
+    history = [];
+    renderHistory();
+}
+
+// ─── Toast ──────────────────────────────────────────────────────────
+function showToast(msg, type = '') {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.className = 'toast show ' + type;
+    clearTimeout(t._timer);
+    t._timer = setTimeout(() => t.className = 'toast', 3000);
+}
+
+function escapeHtml(text) {
+    const d = document.createElement('div');
+    d.textContent = text;
+    return d.innerHTML;
+}
+</script>
+</body>
+</html>

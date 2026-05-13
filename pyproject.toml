@@ -1,0 +1,102 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "flask-mcp-framework"
+version = "0.1.0"
+description = "Open-source AI capability platform — TTS, LLM, Video, Dify, DigitalHuman with pluggable engines and MCP protocol"
+readme = "README.md"
+license = {text = "MIT"}
+requires-python = ">=3.10"
+authors = [
+    {name = "FlaskMCP Contributors"}
+]
+keywords = ["mcp", "flask", "langchain", "agent", "llm", "ai", "digital-human", "tts", "deepseek", "openai", "dify", "sadtalker", "plugin"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Software Development :: Libraries :: Application Frameworks",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
+dependencies = [
+    "flask>=3.0.0",
+    "flask-cors>=4.0.0",
+    "flask-socketio>=5.3.0",
+    "pydantic>=2.0.0",
+    "pydantic-settings>=2.0.0",
+    "langchain>=0.3.0",
+    "langchain-openai>=0.2.0",
+    "langchain-community>=0.3.0",
+    "langgraph>=0.2.0",
+    "mcp>=1.0.0",
+    "httpx>=0.27.0",
+    "sse-starlette>=1.6.0",
+    "uvicorn>=0.30.0",
+    "pyyaml>=6.0",
+    "loguru>=0.7.0",
+    "python-dotenv>=1.0.0",
+    "jsonschema>=4.20.0",
+]
+
+[project.optional-dependencies]
+tts = [
+    "mutagen>=1.47.0",
+]
+tts-edge = [
+    "edge-tts>=7.0.0",
+    "mutagen>=1.47.0",
+]
+llm = [
+    "httpx>=0.27.0",
+    "openai>=1.0.0",
+]
+video = [
+    "httpx>=0.27.0",
+]
+dify = [
+    "httpx>=0.27.0",
+]
+oss = [
+    "oss2>=2.18.0",
+]
+dev = [
+    "pytest>=7.0",
+    "pytest-asyncio>=0.23.0",
+    "black>=24.0",
+    "ruff>=0.3.0",
+]
+all = [
+    "openai>=1.0.0",
+    "anthropic>=0.30.0",
+    "redis>=5.0.0",
+    "edge-tts>=7.0.0",
+    "mutagen>=1.47.0",
+    "httpx>=0.27.0",
+    "oss2>=2.18.0",
+    "python-dotenv>=1.0.0",
+]
+
+[project.urls]
+Homepage = "https://github.com/flask-mcp/flask-mcp-framework"
+Documentation = "https://github.com/flask-mcp/flask-mcp-framework/docs"
+Repository = "https://github.com/flask-mcp/flask-mcp-framework"
+
+[project.scripts]
+flaskmcp = "flask_mcp.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["flask_mcp*"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]

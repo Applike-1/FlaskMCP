@@ -1,0 +1,47 @@
+# FlaskMCP TTS Service Configuration Example
+# Copy to config.yaml and customize
+
+server:
+  name: TTS-Service
+  host: "0.0.0.0"
+  port: 5000
+  debug: true
+  transport: sse
+  cors_origins: ["*"]
+
+llm:
+  provider: openai
+  model: gpt-4o
+  api_key: ""            # or set OPENAI_API_KEY env var
+  base_url: ""           # for DeepSeek: https://api.deepseek.com/v1
+  temperature: 0.7
+  streaming: true
+
+agent:
+  enabled: true
+  system_prompt: |
+    你是一个智能有声书制作助手。你可以:
+    1. 将文本转换为语音 (tts_generate_audio)
+    2. 查询可用的声音列表 (tts_list_voices)
+    3. 为书籍配置角色配音 (tts_configure_book)
+    4. 按角色合成有声书片段 (tts_book_synthesis)
+    5. 创建音频和文字的时间轴对齐 (tts_create_timeline)
+    请根据用户需求灵活使用这些工具。
+  memory_enabled: true
+
+web_ui:
+  enabled: true
+
+plugins:
+  enabled: true
+  plugin_dirs: [plugins]
+  auto_load: true
+
+# TTS plugin settings are configured in main.py via TTSConfig
+# OSS settings (uncomment to enable cloud storage):
+# oss:
+#   enabled: true
+#   access_key_id: "your-key-id"
+#   access_key_secret: "your-key-secret"
+#   endpoint: "oss-cn-hangzhou.aliyuncs.com"
+#   bucket_name: "your-bucket"

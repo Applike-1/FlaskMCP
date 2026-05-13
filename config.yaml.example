@@ -1,0 +1,85 @@
+# ╔══════════════════════════════════════════════════════════════╗
+# ║         FlaskMCP — Configuration Example                    ║
+# ║                                                              ║
+# ║  Copy to config.yaml and customize.                          ║
+# ║  Environment variables (.env) take precedence for secrets.   ║
+# ╚══════════════════════════════════════════════════════════════╝
+
+# ── Server ───────────────────────────────────────────────────────
+server:
+  name: FlaskMCP
+  host: "0.0.0.0"
+  port: 5000
+  debug: false
+  transport: sse            # sse | streamable-http | stdio
+  cors_origins:
+    - "*"
+  secret_key: "change-me-in-production"
+  json_response: true
+  stateless: true
+
+# ── Core LLM (for built-in Agent) ───────────────────────────────
+# This configures the LangChain Agent's backing model.
+# For the multi-engine LLM plugin, use environment variables instead.
+llm:
+  provider: openai           # openai | anthropic | custom (OpenAI-compatible)
+  model: gpt-4o
+  api_key: ""                # Or set OPENAI_API_KEY env var
+  base_url: ""               # For DeepSeek: https://api.deepseek.com/v1
+  temperature: 0.7
+  max_tokens: 4096
+  streaming: true
+
+# ── Agent ────────────────────────────────────────────────────────
+agent:
+  enabled: true
+  system_prompt: >
+    You are FlaskMCP, an AI capability platform assistant.
+    Available capabilities: TTS, LLM, Video, Dify, DigitalHuman, API Hub.
+    Use the tools at your disposal to help the user.
+  max_iterations: 10
+  memory_enabled: true
+  memory_type: buffer        # buffer | summary | redis
+  memory_max_tokens: 2000
+
+# ── Web UI ───────────────────────────────────────────────────────
+web_ui:
+  enabled: true
+  admin_username: admin
+  admin_password: admin
+  theme: dark
+
+# ── Plugins ──────────────────────────────────────────────────────
+plugins:
+  enabled: true
+  plugin_dirs:
+    - plugins
+  auto_load: true
+
+# ── External MCP Servers ─────────────────────────────────────────
+# Connect to other MCP servers and aggregate their tools.
+external_servers:
+  # - name: math-server
+  #   url: http://localhost:5001
+  #   transport: streamable-http
+  #   enabled: true
+
+# ══════════════════════════════════════════════════════════════════
+# Plugin-specific config is driven by environment variables (.env).
+# See .env.example for the full list. Key variables:
+#
+#   LLM Engines:
+#     DEEPSEEK_API_KEY, OPENAI_API_KEY, ANTHROPIC_API_KEY, QWEN_API_KEY
+#
+#   Video Engines:
+#     SADTALKER_URL, MUSETALK_URL, LIVEPORTRAIT_URL, WAV2LIP_URL
+#
+#   Dify:
+#     DIFY_API_KEY, DIFY_BASE_URL
+#
+#   TTS:
+#     TTS_VOICE, TTS_SPEED, TTS_AUDIO_DIR
+#
+#   Digital Human:
+#     DH_AVATAR_DIR, DH_VIDEO_DIR
+# ══════════════════════════════════════════════════════════════════

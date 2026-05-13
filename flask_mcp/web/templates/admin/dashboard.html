@@ -1,0 +1,1508 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ app_name }} - FlaskMCP Admin</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        :root { --bg-primary: #0f172a; --bg-card: #1e293b; --accent: #3b82f6; }
+        body { background: var(--bg-primary); color: #e2e8f0; font-family: 'Inter', system-ui, sans-serif; }
+        .card { background: var(--bg-card); border: 1px solid #334155; border-radius: 12px; }
+        .glow { box-shadow: 0 0 20px rgba(59,130,246,0.15); }
+        .tab-active { border-bottom: 2px solid var(--accent); color: #3b82f6; }
+        .badge { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 9999px; font-size: 0.75rem; }
+        .badge-green { background: #065f46; color: #6ee7b7; }
+        .badge-red { background: #7f1d1d; color: #fca5a5; }
+        .badge-blue { background: #1e3a5f; color: #93c5fd; }
+        pre { background: #0f172a; border: 1px solid #334155; border-radius: 8px; padding: 12px; overflow-x: auto; font-size: 0.85rem; }
+        .chat-msg-user { background: #1e40af; border-radius: 12px 12px 4px 12px; }
+        .chat-msg-bot { background: #334155; border-radius: 12px 12px 12px 4px; }
+        input, textarea, select { background: #0f172a; border: 1px solid #475569; color: #e2e8f0; border-radius: 8px; padding: 8px 12px; }
+        input:focus, textarea:focus { outline: none; border-color: #3b82f6; box-shadow: 0 0 0 2px rgba(59,130,246,0.3); }
+        button.primary { background: #3b82f6; color: white; border: none; border-radius: 8px; padding: 8px 16px; cursor: pointer; font-weight: 500; }
+        button.primary:hover { background: #2563eb; }
+        .tool-card:hover { border-color: #3b82f6; transform: translateY(-1px); transition: all 0.2s; }
+    </style>
+</head>
+<body class="min-h-screen">
+
+<!-- Header -->
+<header class="border-b border-slate-700 px-6 py-4 flex items-center justify-between">
+    <div class="flex items-center gap-3">
+        <div class="w-8 h-8 rounded-lg bg-blue-600 flex items-center justify-center font-bold text-sm">M</div>
+        <h1 class="text-xl font-semibold">{{ app_name }}</h1>
+        <span class="badge badge-green">Running</span>
+    </div>
+    <div class="flex items-center gap-4 text-sm text-slate-400">
+        <span>FlaskMCP v0.1.0</span>
+        <span id="clock"></span>
+    </div>
+</header>
+
+<!-- Navigation Tabs -->
+<nav class="border-b border-slate-700 px-6 flex gap-6 text-sm">
+    <button class="tab-btn tab-active py-3 px-1" data-tab="overview">Overview</button>
+    <button class="tab-btn py-3 px-1 text-slate-400 hover:text-white" data-tab="tools">Tools</button>
+    <button class="tab-btn py-3 px-1 text-slate-400 hover:text-white" data-tab="resources">Resources</button>
+    <button class="tab-btn py-3 px-1 text-slate-400 hover:text-white" data-tab="prompts">Prompts</button>
+    <button class="tab-btn py-3 px-1 text-slate-400 hover:text-white" data-tab="servers">Servers</button>
+    <button class="tab-btn py-3 px-1 text-slate-400 hover:text-white" data-tab="chat">Chat</button>
+    <button class="tab-btn py-3 px-1 text-slate-400 hover:text-white" data-tab="plugins">Plugins</button>
+    <button class="tab-btn py-3 px-1 text-slate-400 hover:text-white" data-tab="tts">🔊 TTS</button>
+    <button class="tab-btn py-3 px-1 text-slate-400 hover:text-white" data-tab="dify">🤖 Dify</button>
+    <button class="tab-btn py-3 px-1 text-slate-400 hover:text-white" data-tab="dh">🧑 数字人</button>
+    <button class="tab-btn py-3 px-1 text-slate-400 hover:text-white" data-tab="llm">🧠 大模型</button>
+    <button class="tab-btn py-3 px-1 text-slate-400 hover:text-white" data-tab="video">🎥 视频</button>
+    <button class="tab-btn py-3 px-1 text-slate-400 hover:text-white" data-tab="hub">🔗 接口平台</button>
+    <button class="tab-btn py-3 px-1 text-slate-400 hover:text-white" data-tab="config">Config</button>
+</nav>
+
+<main class="p-6 max-w-7xl mx-auto">
+
+    <!-- Overview Tab -->
+    <div id="tab-overview" class="tab-content">
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+            <div class="card glow p-5">
+                <div class="text-slate-400 text-sm mb-1">Tools</div>
+                <div class="text-3xl font-bold" id="stat-tools">-</div>
+            </div>
+            <div class="card glow p-5">
+                <div class="text-slate-400 text-sm mb-1">Resources</div>
+                <div class="text-3xl font-bold" id="stat-resources">-</div>
+            </div>
+            <div class="card glow p-5">
+                <div class="text-slate-400 text-sm mb-1">Prompts</div>
+                <div class="text-3xl font-bold" id="stat-prompts">-</div>
+            </div>
+            <div class="card glow p-5">
+                <div class="text-slate-400 text-sm mb-1">Plugins</div>
+                <div class="text-3xl font-bold" id="stat-plugins">-</div>
+            </div>
+        </div>
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <div class="card p-5">
+                <h3 class="font-semibold mb-3">Agent Status</h3>
+                <div id="agent-status" class="space-y-2 text-sm"></div>
+            </div>
+            <div class="card p-5">
+                <h3 class="font-semibold mb-3">MCP Endpoints</h3>
+                <div class="space-y-2 text-sm">
+                    <div class="flex justify-between"><span class="text-slate-400">SSE</span><code class="text-blue-400">/mcp/sse</code></div>
+                    <div class="flex justify-between"><span class="text-slate-400">HTTP</span><code class="text-blue-400">POST /mcp</code></div>
+                    <div class="flex justify-between"><span class="text-slate-400">REST API</span><code class="text-blue-400">/api/*</code></div>
+                    <div class="flex justify-between"><span class="text-slate-400">Health</span><code class="text-blue-400">/api/health</code></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tools Tab -->
+    <div id="tab-tools" class="tab-content hidden">
+        <div class="flex justify-between items-center mb-4">
+            <h2 class="text-lg font-semibold">Registered Tools</h2>
+            <input type="text" id="tool-search" placeholder="Search tools..." class="w-64">
+        </div>
+        <div id="tools-list" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+        <!-- Tool Test Panel -->
+        <div id="tool-test-panel" class="card p-5 mt-4 hidden">
+            <h3 class="font-semibold mb-3">Test Tool: <span id="test-tool-name" class="text-blue-400"></span></h3>
+            <textarea id="test-tool-args" rows="4" class="w-full mb-3 font-mono text-sm" placeholder='{"arg1": "value1"}'></textarea>
+            <button class="primary" onclick="testTool()">Execute</button>
+            <pre id="test-tool-result" class="mt-3 hidden"></pre>
+        </div>
+    </div>
+
+    <!-- Resources Tab -->
+    <div id="tab-resources" class="tab-content hidden">
+        <h2 class="text-lg font-semibold mb-4">Registered Resources</h2>
+        <div id="resources-list" class="space-y-3"></div>
+    </div>
+
+    <!-- Prompts Tab -->
+    <div id="tab-prompts" class="tab-content hidden">
+        <h2 class="text-lg font-semibold mb-4">Registered Prompts</h2>
+        <div id="prompts-list" class="space-y-3"></div>
+    </div>
+
+    <!-- Servers Tab -->
+    <div id="tab-servers" class="tab-content hidden">
+        <h2 class="text-lg font-semibold mb-4">External MCP Servers</h2>
+        <div id="servers-list" class="space-y-3"></div>
+    </div>
+
+    <!-- Chat Tab -->
+    <div id="tab-chat" class="tab-content hidden">
+        <div class="card p-5" style="height: 70vh; display: flex; flex-direction: column;">
+            <h2 class="text-lg font-semibold mb-3">Agent Chat</h2>
+            <div id="chat-messages" class="flex-1 overflow-y-auto space-y-3 mb-4 p-2"></div>
+            <div class="flex gap-2">
+                <input type="text" id="chat-input" class="flex-1" placeholder="Type a message..."
+                       onkeypress="if(event.key==='Enter')sendChat()">
+                <button class="primary" onclick="sendChat()">Send</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Plugins Tab -->
+    <div id="tab-plugins" class="tab-content hidden">
+        <h2 class="text-lg font-semibold mb-4">Loaded Plugins</h2>
+        <div id="plugins-list" class="space-y-3"></div>
+    </div>
+
+    <!-- TTS Tab -->
+    <div id="tab-tts" class="tab-content hidden">
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+            <!-- Left: Input -->
+            <div class="lg:col-span-2 space-y-4">
+                <div class="card p-5">
+                    <h3 class="font-semibold mb-3 flex items-center gap-2">✏️ 文本输入</h3>
+                    <textarea id="tts-text" rows="6" class="w-full text-sm" placeholder="输入要合成的文本…&#10;&#10;例如：你好，我是 FlaskMCP 语音合成助手。" maxlength="5000" style="line-height:1.6"></textarea>
+                    <div class="text-right text-xs text-slate-500 mt-1"><span id="tts-char-count">0</span> / 5000</div>
+
+                    <div class="grid grid-cols-3 gap-3 mt-4">
+                        <div>
+                            <label class="text-xs text-slate-400 block mb-1">语言</label>
+                            <select id="tts-lang" class="w-full text-sm">
+                                <option value="zh-CN">中文普通话</option>
+                                <option value="zh-HK">中文(粤语)</option>
+                                <option value="zh-TW">中文(台湾)</option>
+                                <option value="en-US">English (US)</option>
+                                <option value="en-GB">English (UK)</option>
+                                <option value="ja-JP">日本語</option>
+                                <option value="ko-KR">한국어</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="text-xs text-slate-400 block mb-1">性别</label>
+                            <select id="tts-gender" class="w-full text-sm">
+                                <option value="">全部</option>
+                                <option value="female">女声</option>
+                                <option value="male">男声</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="text-xs text-slate-400 block mb-1">语速 <span id="tts-speed-val" class="text-blue-400">1.0x</span></label>
+                            <input type="range" id="tts-speed" min="0.5" max="2.0" step="0.1" value="1.0" class="w-full mt-2" style="accent-color:#3b82f6">
+                        </div>
+                    </div>
+
+                    <div class="mt-4">
+                        <label class="text-xs text-slate-400 block mb-1">声音</label>
+                        <select id="tts-voice" class="w-full text-sm"><option>加载中…</option></select>
+                    </div>
+
+                    <button class="primary w-full mt-4 py-2.5" id="tts-synth-btn" onclick="ttsSynthesize()">
+                        🎙️ 开始合成
+                    </button>
+                </div>
+
+                <!-- Player -->
+                <div class="card p-5 hidden" id="tts-player-card">
+                    <div class="flex justify-between items-center mb-2">
+                        <span class="text-sm text-slate-400" id="tts-player-name">--</span>
+                        <span class="badge badge-blue" id="tts-player-size">--</span>
+                    </div>
+                    <audio id="tts-audio" controls class="w-full" style="height:40px"></audio>
+                </div>
+            </div>
+
+            <!-- Right: History -->
+            <div>
+                <div class="card p-5" style="max-height:calc(100vh - 160px);display:flex;flex-direction:column">
+                    <div class="flex justify-between items-center mb-3">
+                        <h3 class="font-semibold">📋 合成历史</h3>
+                        <button class="text-xs text-slate-500 hover:text-white" onclick="ttsClearHistory()">清空</button>
+                    </div>
+                    <div id="tts-history" class="flex-1 overflow-y-auto space-y-2">
+                        <p class="text-sm text-slate-500 text-center py-8" id="tts-history-empty">暂无记录</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Dify Tab -->
+    <div id="tab-dify" class="tab-content hidden">
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+            <!-- Left: Main panel -->
+            <div class="lg:col-span-2 space-y-4">
+                <!-- Connection -->
+                <div class="card p-4">
+                    <div class="flex items-center justify-between">
+                        <h3 class="font-semibold flex items-center gap-2">⚙️ Dify 连接</h3>
+                        <div class="flex items-center gap-2">
+                            <span class="text-xs" id="dify-status-text">未连接</span>
+                            <span class="w-2 h-2 rounded-full bg-slate-500" id="dify-status-dot"></span>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-3 gap-3 mt-3">
+                        <div class="col-span-2">
+                            <label class="text-xs text-slate-400 block mb-1">Base URL</label>
+                            <input type="text" id="dify-base-url" class="w-full text-sm" placeholder="http://localhost" value="http://localhost">
+                        </div>
+                        <div>
+                            <label class="text-xs text-slate-400 block mb-1">API Key</label>
+                            <input type="password" id="dify-api-key" class="w-full text-sm" placeholder="app-xxxx">
+                        </div>
+                    </div>
+                    <button class="primary mt-3 text-sm py-1.5 px-4" onclick="difyConnect()">连接测试</button>
+                </div>
+
+                <!-- Mode selector -->
+                <div class="flex gap-2">
+                    <button class="dify-mode-btn primary text-sm py-1.5 px-4" data-mode="chat" onclick="difySetMode('chat')">💬 对话</button>
+                    <button class="dify-mode-btn text-sm py-1.5 px-4 text-slate-400 border border-slate-600 rounded-lg cursor-pointer hover:border-blue-500" data-mode="completion" onclick="difySetMode('completion')">📝 文本生成</button>
+                    <button class="dify-mode-btn text-sm py-1.5 px-4 text-slate-400 border border-slate-600 rounded-lg cursor-pointer hover:border-blue-500" data-mode="workflow" onclick="difySetMode('workflow')">⚡ 工作流</button>
+                </div>
+
+                <!-- Chat mode -->
+                <div id="dify-panel-chat" class="card p-5" style="height:50vh;display:flex;flex-direction:column">
+                    <div id="dify-chat-msgs" class="flex-1 overflow-y-auto space-y-3 mb-3 p-1"></div>
+                    <div class="flex gap-2">
+                        <input type="text" id="dify-chat-input" class="flex-1 text-sm" placeholder="输入消息…" onkeypress="if(event.key==='Enter')difySendChat()">
+                        <button class="primary text-sm" onclick="difySendChat()">发送</button>
+                        <button class="text-xs text-slate-500 hover:text-white px-2" onclick="difyNewChat()" title="新会话">🔄</button>
+                    </div>
+                </div>
+
+                <!-- Completion mode -->
+                <div id="dify-panel-completion" class="card p-5 hidden">
+                    <h4 class="text-sm font-semibold mb-2">输入变量 (JSON)</h4>
+                    <textarea id="dify-comp-inputs" rows="4" class="w-full text-sm font-mono" placeholder='{"query": "你好"}'></textarea>
+                    <button class="primary mt-3 text-sm" id="dify-comp-btn" onclick="difyRunCompletion()">生成</button>
+                    <div id="dify-comp-result" class="mt-3 hidden">
+                        <h4 class="text-sm font-semibold mb-1">结果</h4>
+                        <pre class="text-sm" id="dify-comp-output"></pre>
+                    </div>
+                </div>
+
+                <!-- Workflow mode -->
+                <div id="dify-panel-workflow" class="card p-5 hidden">
+                    <h4 class="text-sm font-semibold mb-2">工作流输入 (JSON)</h4>
+                    <textarea id="dify-wf-inputs" rows="4" class="w-full text-sm font-mono" placeholder='{"input": "分析这段文本"}'></textarea>
+                    <button class="primary mt-3 text-sm" id="dify-wf-btn" onclick="difyRunWorkflow()">运行工作流</button>
+                    <div id="dify-wf-result" class="mt-3 hidden">
+                        <div class="flex justify-between text-xs text-slate-400 mb-2">
+                            <span>状态: <span id="dify-wf-status" class="text-green-400">--</span></span>
+                            <span>耗时: <span id="dify-wf-time">--</span>s · Token: <span id="dify-wf-tokens">--</span></span>
+                        </div>
+                        <pre class="text-sm" id="dify-wf-output"></pre>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right: Info -->
+            <div class="space-y-4">
+                <div class="card p-5">
+                    <h3 class="font-semibold mb-3">📋 会话列表</h3>
+                    <div id="dify-conversations" class="space-y-2 max-h-64 overflow-y-auto">
+                        <p class="text-sm text-slate-500 text-center py-4">连接后显示</p>
+                    </div>
+                </div>
+                <div class="card p-5">
+                    <h3 class="font-semibold mb-3">ℹ️ 应用信息</h3>
+                    <pre id="dify-app-info" class="text-xs text-slate-400">连接后显示</pre>
+                </div>
+                <div class="card p-4">
+                    <h3 class="font-semibold mb-2 text-sm">Dify 集成说明</h3>
+                    <ul class="text-xs text-slate-400 space-y-1">
+                        <li>• 对话型: 多轮对话，保持上下文</li>
+                        <li>• 文本生成: 单次调用，传入变量</li>
+                        <li>• 工作流: 运行 Dify 编排的工作流</li>
+                        <li>• 所有能力均注册为 MCP 工具</li>
+                        <li>• AI Agent 可自动调用 dify_* 工具</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Digital Human Tab -->
+    <div id="tab-dh" class="tab-content hidden">
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+            <!-- Left: Avatar display -->
+            <div class="lg:col-span-2 space-y-4">
+                <div class="card p-5 flex flex-col items-center">
+                    <h3 class="font-semibold mb-4 self-start flex items-center gap-2">🧑 数字人形象</h3>
+                    <!-- Avatar container -->
+                    <div id="dh-avatar-wrap" style="width:320px;height:320px;border-radius:50%;overflow:hidden;background:#1e293b;position:relative;border:3px solid #334155;cursor:pointer" onclick="document.getElementById('dh-file-input').click()">
+                        <img id="dh-avatar-img" src="" alt="" style="width:100%;height:100%;object-fit:cover;display:none">
+                        <div id="dh-avatar-placeholder" style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;flex-direction:column;color:#64748b">
+                            <svg width="48" height="48" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path d="M12 16v-4m0 0V8m0 4h4m-4 0H8m13 4a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                            <span class="mt-2 text-sm">点击上传形象图片</span>
+                        </div>
+                        <!-- Animation overlays -->
+                        <div id="dh-blink-l" style="display:none;position:absolute;width:18px;height:4px;background:#1e293b;border-radius:2px;top:42%;left:35%;transform:translateX(-50%)"></div>
+                        <div id="dh-blink-r" style="display:none;position:absolute;width:18px;height:4px;background:#1e293b;border-radius:2px;top:42%;left:65%;transform:translateX(-50%)"></div>
+                        <div id="dh-mouth" style="display:none;position:absolute;width:20px;height:6px;background:rgba(0,0,0,0.25);border-radius:50%;bottom:30%;left:50%;transform:translateX(-50%);transition:height 0.08s"></div>
+                    </div>
+                    <input type="file" id="dh-file-input" accept="image/*" style="display:none" onchange="dhUploadAvatar(this)">
+                    <div class="mt-3 text-xs text-slate-400" id="dh-avatar-name">未设置形象</div>
+
+                    <!-- Controls -->
+                    <div class="mt-4 w-full max-w-md space-y-3">
+                        <textarea id="dh-speak-text" rows="2" class="w-full text-sm" placeholder="输入要说的话…"></textarea>
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="text-xs text-slate-400 block mb-1">声音</label>
+                                <select id="dh-voice" class="w-full text-sm"><option value="zh-CN-XiaoxiaoNeural">晓晓 (Xiaoxiao)</option></select>
+                            </div>
+                            <div>
+                                <label class="text-xs text-slate-400 block mb-1">语速 <span id="dh-speed-val" class="text-blue-400">1.0x</span></label>
+                                <input type="range" id="dh-speed" min="0.5" max="2.0" step="0.1" value="1.0" class="w-full mt-1" style="accent-color:#3b82f6">
+                            </div>
+                        </div>
+                        <button class="primary w-full py-2" id="dh-speak-btn" onclick="dhSpeak()">🗣️ 开始说话</button>
+                    </div>
+                    <!-- Hidden audio player -->
+                    <audio id="dh-audio" style="display:none"></audio>
+                </div>
+            </div>
+
+            <!-- Right: Avatar list + Info -->
+            <div class="space-y-4">
+                <div class="card p-5">
+                    <h3 class="font-semibold mb-3">🖼️ 形象库</h3>
+                    <div id="dh-avatar-list" class="grid grid-cols-3 gap-2 max-h-64 overflow-y-auto">
+                        <p class="col-span-3 text-sm text-slate-500 text-center py-4">暂无形象</p>
+                    </div>
+                </div>
+                <div class="card p-4">
+                    <h3 class="font-semibold mb-2 text-sm">状态</h3>
+                    <div class="text-xs text-slate-400 space-y-1">
+                        <div class="flex justify-between"><span>当前形象</span><span id="dh-info-avatar" class="text-blue-400">未设置</span></div>
+                        <div class="flex justify-between"><span>后端模式</span><span id="dh-info-backend" class="text-green-400">builtin</span></div>
+                        <div class="flex justify-between"><span>动画状态</span><span id="dh-info-state" class="text-slate-300">空闲</span></div>
+                    </div>
+                </div>
+                <div class="card p-4">
+                    <h3 class="font-semibold mb-2 text-sm">数字人说明</h3>
+                    <ul class="text-xs text-slate-400 space-y-1">
+                        <li>• 上传一张人物正脸照作为形象</li>
+                        <li>• 输入文字后点击“开始说话”</li>
+                        <li>• TTS 合成语音 + 形象唇形动画同步</li>
+                        <li>• 支持 SadTalker / MuseTalk 后端</li>
+                        <li>• 内置模式无需 GPU，浏览器端动画</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- LLM Tab -->
+    <div id="tab-llm" class="tab-content hidden">
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+            <div class="lg:col-span-2 space-y-4">
+                <!-- Chat -->
+                <div class="card p-5">
+                    <h3 class="font-semibold mb-3">💬 大模型对话</h3>
+                    <div class="grid grid-cols-2 gap-3 mb-3">
+                        <div>
+                            <label class="text-xs text-slate-400 block mb-1">引擎</label>
+                            <select id="llm-engine" class="w-full text-sm"><option value="">默认引擎</option></select>
+                        </div>
+                        <div>
+                            <label class="text-xs text-slate-400 block mb-1">模型</label>
+                            <select id="llm-model" class="w-full text-sm"><option value="">默认模型</option></select>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-3 mb-3">
+                        <div>
+                            <label class="text-xs text-slate-400 block mb-1">温度</label>
+                            <input type="number" id="llm-temp" class="w-full text-sm" value="0.7" step="0.1" min="0" max="2">
+                        </div>
+                        <div>
+                            <label class="text-xs text-slate-400 block mb-1">System Prompt</label>
+                            <input type="text" id="llm-system" class="w-full text-sm" placeholder="可选系统提示词">
+                        </div>
+                    </div>
+                    <div id="llm-messages" class="space-y-2 max-h-80 overflow-y-auto mb-3 p-3 rounded" style="background:rgba(0,0,0,.3)">
+                        <p class="text-sm text-slate-500 text-center">开始对话…</p>
+                    </div>
+                    <div class="flex gap-2">
+                        <input type="text" id="llm-input" class="flex-1 text-sm" placeholder="输入消息…" onkeydown="if(event.key==='Enter')llmSend()">
+                        <button class="primary text-sm px-4" onclick="llmSend()">发送</button>
+                        <button class="text-xs text-slate-400 hover:text-white px-2" onclick="llmClear()">清空</button>
+                    </div>
+                </div>
+            </div>
+            <!-- Right sidebar -->
+            <div class="space-y-4">
+                <div class="card p-5">
+                    <div class="flex justify-between items-center mb-3">
+                        <h3 class="font-semibold text-sm">🔌 引擎状态</h3>
+                        <button class="text-xs text-blue-400 hover:text-white" onclick="llmLoadEngines()">🔄</button>
+                    </div>
+                    <div id="llm-engines" class="space-y-2">
+                        <p class="text-sm text-slate-500 text-center">加载中…</p>
+                    </div>
+                </div>
+                <div class="card p-5">
+                    <h3 class="font-semibold text-sm mb-3">📋 可用模型</h3>
+                    <div id="llm-models-list" class="space-y-1 max-h-48 overflow-y-auto">
+                        <p class="text-sm text-slate-500 text-center">选择引擎后加载</p>
+                    </div>
+                </div>
+                <div class="card p-4">
+                    <h3 class="font-semibold mb-2 text-sm">大模型说明</h3>
+                    <ul class="text-xs text-slate-400 space-y-1">
+                        <li>• 支持 DeepSeek / OpenAI / Claude / Qwen</li>
+                        <li>• 通过环境变量配置 API Key 即可启用</li>
+                        <li>• 运行时可切换引擎和模型</li>
+                        <li>• 多轮对话自动管理会话历史</li>
+                        <li>• 接口平台可将 LLM 串联到管道中</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Video Tab -->
+    <div id="tab-video" class="tab-content hidden">
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+            <div class="lg:col-span-2 space-y-4">
+                <!-- Generate -->
+                <div class="card p-5">
+                    <h3 class="font-semibold mb-3">🎬 视频生成</h3>
+                    <div class="grid grid-cols-2 gap-3 mb-3">
+                        <div>
+                            <label class="text-xs text-slate-400 block mb-1">引擎</label>
+                            <select id="video-engine" class="w-full text-sm"><option value="">默认引擎</option></select>
+                        </div>
+                        <div>
+                            <label class="text-xs text-slate-400 block mb-1">状态</label>
+                            <div id="video-status" class="text-xs text-slate-500 mt-2">就绪</div>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-3 mb-3">
+                        <div>
+                            <label class="text-xs text-slate-400 block mb-1">人物图片路径</label>
+                            <input type="text" id="video-image" class="w-full text-sm" placeholder="static/avatars/default.png">
+                        </div>
+                        <div>
+                            <label class="text-xs text-slate-400 block mb-1">音频路径</label>
+                            <input type="text" id="video-audio" class="w-full text-sm" placeholder="static/audio/xxx.mp3">
+                        </div>
+                    </div>
+                    <button class="primary text-sm w-full py-2" id="video-gen-btn" onclick="videoGenerate()">🎬 生成视频</button>
+                    <div id="video-result" class="mt-3 hidden">
+                        <video id="video-player" class="w-full rounded mt-2" controls></video>
+                        <pre class="text-xs mt-2" id="video-result-info"></pre>
+                    </div>
+                </div>
+                <!-- Quick: text → TTS → video pipeline -->
+                <div class="card p-5">
+                    <h3 class="font-semibold mb-3">⚡ 快速生成 (文字→语音→视频)</h3>
+                    <textarea id="video-quick-text" rows="2" class="w-full text-sm mb-2" placeholder="输入文字，自动合成语音并生成说话视频"></textarea>
+                    <div class="grid grid-cols-2 gap-3 mb-3">
+                        <div>
+                            <label class="text-xs text-slate-400 block mb-1">人物图片</label>
+                            <input type="text" id="video-quick-image" class="w-full text-sm" placeholder="static/avatars/default.png">
+                        </div>
+                        <div>
+                            <label class="text-xs text-slate-400 block mb-1">TTS 声音</label>
+                            <select id="video-quick-voice" class="w-full text-sm"><option>加载中…</option></select>
+                        </div>
+                    </div>
+                    <button class="primary text-sm w-full py-2" id="video-quick-btn" onclick="videoQuickGenerate()">⚡ 一键生成</button>
+                    <div id="video-quick-result" class="mt-3 hidden">
+                        <video id="video-quick-player" class="w-full rounded mt-2" controls></video>
+                    </div>
+                </div>
+            </div>
+            <!-- Right sidebar -->
+            <div class="space-y-4">
+                <div class="card p-5">
+                    <div class="flex justify-between items-center mb-3">
+                        <h3 class="font-semibold text-sm">🔌 视频引擎</h3>
+                        <button class="text-xs text-blue-400 hover:text-white" onclick="videoLoadEngines()">🔄</button>
+                    </div>
+                    <div id="video-engines" class="space-y-2">
+                        <p class="text-sm text-slate-500 text-center">加载中…</p>
+                    </div>
+                </div>
+                <div class="card p-4">
+                    <h3 class="font-semibold mb-2 text-sm">视频生成说明</h3>
+                    <ul class="text-xs text-slate-400 space-y-1">
+                        <li>• 支持 SadTalker / MuseTalk / LivePortrait / Wav2Lip</li>
+                        <li>• 输入: 人物图片 + 音频 → 输出: 说话视频</li>
+                        <li>• 配置后端 API 地址即可启用对应引擎</li>
+                        <li>• 快速生成: 文字→TTS→视频一条龙</li>
+                        <li>• 接口平台可编排更复杂管道</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- API Hub Tab -->
+    <div id="tab-hub" class="tab-content hidden">
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+            <!-- Left: Main -->
+            <div class="lg:col-span-2 space-y-4">
+                <!-- Connector overview -->
+                <div class="card p-5">
+                    <div class="flex justify-between items-center mb-3">
+                        <h3 class="font-semibold">🔌 能力接口一览</h3>
+                        <button class="text-xs text-blue-400 hover:text-white" onclick="hubRefresh()">🔄 刷新</button>
+                    </div>
+                    <div id="hub-connectors" class="space-y-3"></div>
+                </div>
+
+                <!-- Pipeline Runner -->
+                <div class="card p-5">
+                    <h3 class="font-semibold mb-3">▶️ 运行管道</h3>
+                    <div class="grid grid-cols-2 gap-3 mb-3">
+                        <div>
+                            <label class="text-xs text-slate-400 block mb-1">选择管道</label>
+                            <select id="hub-run-select" class="w-full text-sm"><option>加载中…</option></select>
+                        </div>
+                        <div>
+                            <label class="text-xs text-slate-400 block mb-1">管道详情</label>
+                            <div id="hub-run-info" class="text-xs text-slate-500 mt-1">选择管道后显示</div>
+                        </div>
+                    </div>
+                    <label class="text-xs text-slate-400 block mb-1">输入参数 (JSON)</label>
+                    <textarea id="hub-run-input" rows="3" class="w-full text-sm font-mono" placeholder='{"text": "你好，我是 FlaskMCP"}'></textarea>
+                    <button class="primary mt-3 text-sm w-full py-2" id="hub-run-btn" onclick="hubRunPipeline()">🚀 执行管道</button>
+                    <div id="hub-run-result" class="mt-3 hidden">
+                        <div class="flex justify-between text-xs text-slate-400 mb-1">
+                            <span>状态: <span id="hub-run-status" class="text-green-400">--</span></span>
+                            <span>总耗时: <span id="hub-run-time">--</span>ms</span>
+                        </div>
+                        <div id="hub-run-steps" class="space-y-1 mb-2"></div>
+                        <pre class="text-xs" id="hub-run-output"></pre>
+                    </div>
+                </div>
+
+                <!-- Direct Call -->
+                <div class="card p-5">
+                    <h3 class="font-semibold mb-3">📡 直接调用接口</h3>
+                    <div class="grid grid-cols-2 gap-3 mb-3">
+                        <div>
+                            <label class="text-xs text-slate-400 block mb-1">接口名称</label>
+                            <input type="text" id="hub-call-name" class="w-full text-sm" placeholder="tts_generate_audio">
+                        </div>
+                        <div>
+                            <label class="text-xs text-slate-400 block mb-1">参数 (JSON)</label>
+                            <input type="text" id="hub-call-args" class="w-full text-sm font-mono" placeholder='{"text":"你好"}'>
+                        </div>
+                    </div>
+                    <button class="primary text-sm" onclick="hubDirectCall()">调用</button>
+                    <pre id="hub-call-result" class="mt-2 text-xs hidden"></pre>
+                </div>
+            </div>
+
+            <!-- Right: Pipelines + History -->
+            <div class="space-y-4">
+                <div class="card p-5">
+                    <h3 class="font-semibold mb-3">🛤️ 管道列表</h3>
+                    <div id="hub-pipelines" class="space-y-2 max-h-48 overflow-y-auto">
+                        <p class="text-sm text-slate-500 text-center py-2">加载中…</p>
+                    </div>
+                </div>
+                <div class="card p-5">
+                    <h3 class="font-semibold mb-3">➕ 新建管道</h3>
+                    <input type="text" id="hub-new-name" class="w-full text-sm mb-2" placeholder="管道名称">
+                    <input type="text" id="hub-new-desc" class="w-full text-sm mb-2" placeholder="描述">
+                    <textarea id="hub-new-steps" rows="4" class="w-full text-sm font-mono mb-2" placeholder='[
+  {"connector":"dify_chat","output_map":{}},
+  {"connector":"tts_generate_audio","output_map":{"answer":"text"}}
+]'></textarea>
+                    <button class="primary text-sm w-full" onclick="hubCreatePipeline()">创建</button>
+                </div>
+                <div class="card p-5">
+                    <div class="flex justify-between items-center mb-2">
+                        <h3 class="font-semibold text-sm">📊 运行历史</h3>
+                    </div>
+                    <div id="hub-history" class="space-y-1 max-h-40 overflow-y-auto text-xs">
+                        <p class="text-slate-500 text-center py-2">暂无记录</p>
+                    </div>
+                </div>
+                <div class="card p-4">
+                    <h3 class="font-semibold mb-2 text-sm">接口平台说明</h3>
+                    <ul class="text-xs text-slate-400 space-y-1">
+                        <li>• 自动发现所有插件注册的能力接口</li>
+                        <li>• 管道: 将多个接口串联，前一步输出→后一步输入</li>
+                        <li>• 例: Dify回答 → TTS语音 → 数字人播报</li>
+                        <li>• 支持直接调用任意单个接口</li>
+                        <li>• AI Agent 可通过 hub_* 工具操作</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Config Tab -->
+    <div id="tab-config" class="tab-content hidden">
+        <h2 class="text-lg font-semibold mb-4">Configuration</h2>
+        <pre id="config-display" class="text-sm"></pre>
+    </div>
+
+</main>
+
+<script>
+// Tab switching
+document.querySelectorAll('.tab-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab-btn').forEach(b => { b.classList.remove('tab-active'); b.classList.add('text-slate-400'); });
+        btn.classList.add('tab-active'); btn.classList.remove('text-slate-400');
+        document.querySelectorAll('.tab-content').forEach(c => c.classList.add('hidden'));
+        document.getElementById('tab-' + btn.dataset.tab).classList.remove('hidden');
+    });
+});
+
+// Clock
+function updateClock() {
+    document.getElementById('clock').textContent = new Date().toLocaleTimeString();
+}
+setInterval(updateClock, 1000); updateClock();
+
+// API helpers
+async function api(path) { const r = await fetch('/admin/api/' + path); return r.json(); }
+async function apiPost(path, data) {
+    const r = await fetch('/admin/api/' + path, { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(data) });
+    return r.json();
+}
+
+// Load overview
+async function loadOverview() {
+    const d = await api('overview');
+    document.getElementById('stat-tools').textContent = d.tools_count;
+    document.getElementById('stat-resources').textContent = d.resources_count;
+    document.getElementById('stat-prompts').textContent = d.prompts_count;
+    document.getElementById('stat-plugins').textContent = d.plugins_count;
+
+    const s = await api('agent/status');
+    document.getElementById('agent-status').innerHTML = `
+        <div class="flex justify-between"><span class="text-slate-400">Enabled</span><span class="${s.enabled?'badge badge-green':'badge badge-red'}">${s.enabled?'Yes':'No'}</span></div>
+        <div class="flex justify-between"><span class="text-slate-400">LLM</span><span>${s.llm_provider} / ${s.llm_model}</span></div>
+        <div class="flex justify-between"><span class="text-slate-400">Tools</span><span>${s.tools_count}</span></div>
+        <div class="flex justify-between"><span class="text-slate-400">Memory</span><span class="${s.memory_enabled?'badge badge-green':'badge badge-red'}">${s.memory_enabled?'Enabled':'Disabled'}</span></div>
+    `;
+}
+
+// Load tools
+let currentTestTool = '';
+async function loadTools() {
+    const tools = await api('tools');
+    const list = document.getElementById('tools-list');
+    list.innerHTML = tools.map(t => `
+        <div class="card tool-card p-4 cursor-pointer" onclick="selectTool('${t.name}')">
+            <div class="flex justify-between items-start mb-2">
+                <h4 class="font-semibold text-blue-400">${t.name}</h4>
+                <span class="${t.enabled?'badge badge-green':'badge badge-red'}">${t.enabled?'Enabled':'Disabled'}</span>
+            </div>
+            <p class="text-sm text-slate-400 mb-2">${t.description || 'No description'}</p>
+            <div class="text-xs text-slate-500">Schema: ${JSON.stringify(t.inputSchema?.properties ? Object.keys(t.inputSchema.properties) : [])}</div>
+            ${t.tags.length ? '<div class="mt-2">' + t.tags.map(tag=>'<span class="badge badge-blue mr-1">'+tag+'</span>').join('') + '</div>' : ''}
+        </div>
+    `).join('');
+}
+function selectTool(name) {
+    currentTestTool = name;
+    document.getElementById('test-tool-name').textContent = name;
+    document.getElementById('tool-test-panel').classList.remove('hidden');
+    document.getElementById('test-tool-result').classList.add('hidden');
+}
+async function testTool() {
+    const args = document.getElementById('test-tool-args').value;
+    let parsed = {};
+    try { parsed = args ? JSON.parse(args) : {}; } catch(e) { alert('Invalid JSON'); return; }
+    const res = await apiPost('tools/' + currentTestTool + '/call', { arguments: parsed });
+    const el = document.getElementById('test-tool-result');
+    el.classList.remove('hidden');
+    el.textContent = JSON.stringify(res, null, 2);
+}
+
+// Load resources
+async function loadResources() {
+    const resources = await api('resources');
+    document.getElementById('resources-list').innerHTML = resources.map(r => `
+        <div class="card p-4">
+            <div class="flex justify-between"><h4 class="font-semibold text-green-400">${r.name}</h4><code class="text-xs text-slate-500">${r.mimeType}</code></div>
+            <code class="text-sm text-slate-400 block mt-1">${r.uri}</code>
+            <p class="text-sm text-slate-400 mt-1">${r.description || ''}</p>
+        </div>
+    `).join('') || '<p class="text-slate-500">No resources registered.</p>';
+}
+
+// Load prompts
+async function loadPrompts() {
+    const prompts = await api('prompts');
+    document.getElementById('prompts-list').innerHTML = prompts.map(p => `
+        <div class="card p-4">
+            <h4 class="font-semibold text-purple-400">${p.name}</h4>
+            <p class="text-sm text-slate-400 mt-1">${p.description || ''}</p>
+            <div class="text-xs text-slate-500 mt-2">Args: ${p.arguments.map(a=>a.name+(a.required?' (required)':'')).join(', ') || 'none'}</div>
+        </div>
+    `).join('') || '<p class="text-slate-500">No prompts registered.</p>';
+}
+
+// Load servers
+async function loadServers() {
+    const servers = await api('servers');
+    document.getElementById('servers-list').innerHTML = servers.map(s => `
+        <div class="card p-4 flex justify-between items-center">
+            <div>
+                <h4 class="font-semibold">${s.name}</h4>
+                <code class="text-sm text-slate-400">${s.url || s.transport}</code>
+            </div>
+            <span class="${s.enabled?'badge badge-green':'badge badge-red'}">${s.enabled?'Enabled':'Disabled'}</span>
+        </div>
+    `).join('') || '<p class="text-slate-500">No external servers configured.</p>';
+}
+
+// Load plugins
+async function loadPlugins() {
+    const plugins = await api('plugins');
+    document.getElementById('plugins-list').innerHTML = plugins.map(p => `
+        <div class="card p-4">
+            <div class="flex justify-between"><h4 class="font-semibold">${p.name}</h4><span class="text-xs text-slate-500">v${p.version}</span></div>
+            <p class="text-sm text-slate-400 mt-1">${p.description || ''}</p>
+            ${p.author ? '<div class="text-xs text-slate-500 mt-1">by '+p.author+'</div>' : ''}
+        </div>
+    `).join('') || '<p class="text-slate-500">No plugins loaded.</p>';
+}
+
+// Load config
+async function loadConfig() {
+    const config = await api('config');
+    document.getElementById('config-display').textContent = JSON.stringify(config, null, 2);
+}
+
+// Chat
+async function sendChat() {
+    const input = document.getElementById('chat-input');
+    const msg = input.value.trim();
+    if (!msg) return;
+    input.value = '';
+    const container = document.getElementById('chat-messages');
+    container.innerHTML += `<div class="chat-msg-user p-3 ml-12 text-sm">${msg}</div>`;
+    container.scrollTop = container.scrollHeight;
+    try {
+        const res = await apiPost('agent/chat', { message: msg });
+        const reply = res.response || res.error || 'No response';
+        container.innerHTML += `<div class="chat-msg-bot p-3 mr-12 text-sm">${reply}</div>`;
+    } catch(e) {
+        container.innerHTML += `<div class="chat-msg-bot p-3 mr-12 text-sm text-red-400">Error: ${e.message}</div>`;
+    }
+    container.scrollTop = container.scrollHeight;
+}
+
+// Tool search filter
+document.getElementById('tool-search')?.addEventListener('input', function() {
+    const q = this.value.toLowerCase();
+    document.querySelectorAll('#tools-list .tool-card').forEach(card => {
+        card.style.display = card.textContent.toLowerCase().includes(q) ? '' : 'none';
+    });
+});
+
+// ===================== TTS =====================
+let ttsVoices = [], ttsHistory = [];
+
+document.getElementById('tts-text')?.addEventListener('input', function() {
+    document.getElementById('tts-char-count').textContent = this.value.length;
+});
+document.getElementById('tts-speed')?.addEventListener('input', function() {
+    document.getElementById('tts-speed-val').textContent = parseFloat(this.value).toFixed(1) + 'x';
+});
+document.getElementById('tts-lang')?.addEventListener('change', ttsLoadVoices);
+document.getElementById('tts-gender')?.addEventListener('change', ttsLoadVoices);
+
+async function ttsLoadVoices() {
+    const lang = document.getElementById('tts-lang').value;
+    const gender = document.getElementById('tts-gender').value;
+    try {
+        const r = await fetch('/mcp', {
+            method: 'POST',
+            headers: {'Content-Type':'application/json'},
+            body: JSON.stringify({jsonrpc:'2.0',method:'tools/call',params:{name:'tts_list_voices',arguments:{language:lang,gender:gender}},id:'tts_v'})
+        });
+        const d = await r.json();
+        ttsVoices = JSON.parse(d.result.content[0].text);
+        const sel = document.getElementById('tts-voice');
+        sel.innerHTML = ttsVoices.map(v => {
+            const g = v.gender==='female'?'♀':'♂';
+            const p = (v.voice_personalities||[]).join(', ');
+            return `<option value="${v.id}">${g} ${v.name} ${p?'('+p+')':''}</option>`;
+        }).join('') || '<option>无可用声音</option>';
+    } catch(e) {
+        console.error('Load voices failed:', e);
+    }
+}
+
+async function ttsSynthesize() {
+    const text = document.getElementById('tts-text').value.trim();
+    if (!text) return;
+    const voiceId = document.getElementById('tts-voice').value;
+    if (!voiceId) return;
+    const speed = parseFloat(document.getElementById('tts-speed').value);
+    const btn = document.getElementById('tts-synth-btn');
+    btn.disabled = true; btn.textContent = '⏳ 合成中…';
+    try {
+        const r = await fetch('/mcp', {
+            method:'POST',
+            headers:{'Content-Type':'application/json'},
+            body: JSON.stringify({jsonrpc:'2.0',method:'tools/call',params:{name:'tts_generate_audio',arguments:{text,voice_id:voiceId,speed}},id:'tts_'+Date.now()})
+        });
+        const d = await r.json();
+        if (d.result && !d.result.isError) {
+            const res = JSON.parse(d.result.content[0].text);
+            ttsPlayAudio(res);
+            ttsAddHistory({text, voiceId, speed, result: res});
+        }
+    } catch(e) { console.error(e); }
+    btn.disabled = false; btn.textContent = '🎙️ 开始合成';
+}
+
+function ttsPlayAudio(res) {
+    const card = document.getElementById('tts-player-card');
+    const audio = document.getElementById('tts-audio');
+    document.getElementById('tts-player-name').textContent = res.name;
+    document.getElementById('tts-player-size').textContent = res.size;
+    audio.src = '/admin/audio/' + res.name;
+    card.classList.remove('hidden');
+    audio.play().catch(()=>{});
+}
+
+function ttsAddHistory(item) {
+    ttsHistory.unshift(item);
+    if (ttsHistory.length > 30) ttsHistory.pop();
+    ttsRenderHistory();
+}
+function ttsRenderHistory() {
+    const el = document.getElementById('tts-history');
+    const empty = document.getElementById('tts-history-empty');
+    if (!ttsHistory.length) { empty.style.display=''; return; }
+    empty.style.display='none';
+    el.querySelectorAll('.tts-hi').forEach(e=>e.remove());
+    ttsHistory.forEach((item,i) => {
+        const d = document.createElement('div');
+        d.className = 'tts-hi card p-3 cursor-pointer hover:border-blue-500 transition-all text-sm';
+        d.innerHTML = `<div class="flex justify-between"><span class="text-blue-400 text-xs">${item.voiceId} · ${item.speed}x</span><span class="text-xs text-slate-500">${item.result.size}</span></div><div class="text-slate-400 mt-1 truncate">${item.text}</div>`;
+        d.onclick = () => ttsPlayAudio(item.result);
+        el.appendChild(d);
+    });
+}
+function ttsClearHistory() { ttsHistory=[]; ttsRenderHistory(); }
+
+// ===================== Dify =====================
+let difyConvId = '', difyMode = 'chat';
+
+function difySetMode(mode) {
+    difyMode = mode;
+    ['chat','completion','workflow'].forEach(m => {
+        document.getElementById('dify-panel-'+m).classList.toggle('hidden', m !== mode);
+    });
+    document.querySelectorAll('.dify-mode-btn').forEach(b => {
+        const isActive = b.dataset.mode === mode;
+        b.className = isActive
+            ? 'dify-mode-btn primary text-sm py-1.5 px-4'
+            : 'dify-mode-btn text-sm py-1.5 px-4 text-slate-400 border border-slate-600 rounded-lg cursor-pointer hover:border-blue-500';
+    });
+}
+
+async function difyMCP(toolName, args) {
+    const r = await fetch('/mcp', {
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({jsonrpc:'2.0',method:'tools/call',params:{name:toolName,arguments:args},id:'dify_'+Date.now()})
+    });
+    const d = await r.json();
+    if (d.result && !d.result.isError) return JSON.parse(d.result.content[0].text);
+    throw new Error(d.result?.content?.[0]?.text || 'Dify call failed');
+}
+
+async function difyConnect() {
+    const dot = document.getElementById('dify-status-dot');
+    const txt = document.getElementById('dify-status-text');
+    try {
+        const info = await difyMCP('dify_app_info', {});
+        dot.className = 'w-2 h-2 rounded-full bg-green-400';
+        txt.textContent = '已连接';
+        document.getElementById('dify-app-info').textContent = JSON.stringify(info, null, 2);
+        // Load conversations
+        try {
+            const convs = await difyMCP('dify_list_conversations', {});
+            const el = document.getElementById('dify-conversations');
+            const list = convs.data || [];
+            el.innerHTML = list.length ? list.map(c =>
+                `<div class="card p-2 cursor-pointer hover:border-blue-500 text-xs" onclick="difyLoadConv('${c.id}')">
+                    <div class="truncate">${c.name || c.id}</div>
+                    <div class="text-slate-500 mt-0.5">${c.created_at || ''}</div>
+                </div>`
+            ).join('') : '<p class="text-sm text-slate-500 text-center">无会话</p>';
+        } catch(e) { /* conversations not critical */ }
+    } catch(e) {
+        dot.className = 'w-2 h-2 rounded-full bg-red-400';
+        txt.textContent = '连接失败';
+        document.getElementById('dify-app-info').textContent = e.message;
+    }
+}
+
+function difyNewChat() { difyConvId = ''; document.getElementById('dify-chat-msgs').innerHTML = ''; }
+
+async function difySendChat() {
+    const input = document.getElementById('dify-chat-input');
+    const msg = input.value.trim();
+    if (!msg) return;
+    input.value = '';
+    const container = document.getElementById('dify-chat-msgs');
+    container.innerHTML += `<div class="chat-msg-user p-3 ml-12 text-sm">${msg}</div>`;
+    container.scrollTop = container.scrollHeight;
+    try {
+        const res = await difyMCP('dify_chat', {query: msg, conversation_id: difyConvId});
+        if (res.conversation_id) difyConvId = res.conversation_id;
+        container.innerHTML += `<div class="chat-msg-bot p-3 mr-12 text-sm">${res.answer || '(empty)'}</div>`;
+    } catch(e) {
+        container.innerHTML += `<div class="chat-msg-bot p-3 mr-12 text-sm text-red-400">Error: ${e.message}</div>`;
+    }
+    container.scrollTop = container.scrollHeight;
+}
+
+async function difyLoadConv(id) {
+    difyConvId = id;
+    difySetMode('chat');
+    const container = document.getElementById('dify-chat-msgs');
+    container.innerHTML = '<p class="text-center text-xs text-slate-500">加载中…</p>';
+    try {
+        const msgs = await difyMCP('dify_get_messages', {conversation_id: id});
+        const list = msgs.data || [];
+        container.innerHTML = list.map(m =>
+            `<div class="chat-msg-user p-3 ml-12 text-sm">${m.query || ''}</div>
+             <div class="chat-msg-bot p-3 mr-12 text-sm">${m.answer || ''}</div>`
+        ).join('');
+    } catch(e) { container.innerHTML = `<p class="text-center text-xs text-red-400">${e.message}</p>`; }
+}
+
+async function difyRunCompletion() {
+    const btn = document.getElementById('dify-comp-btn');
+    btn.disabled = true; btn.textContent = '⏳ 生成中…';
+    try {
+        const inputs = JSON.parse(document.getElementById('dify-comp-inputs').value || '{}');
+        const res = await difyMCP('dify_completion', {inputs_json: JSON.stringify(inputs)});
+        document.getElementById('dify-comp-output').textContent = res.answer || JSON.stringify(res, null, 2);
+        document.getElementById('dify-comp-result').classList.remove('hidden');
+    } catch(e) {
+        document.getElementById('dify-comp-output').textContent = 'Error: ' + e.message;
+        document.getElementById('dify-comp-result').classList.remove('hidden');
+    }
+    btn.disabled = false; btn.textContent = '生成';
+}
+
+async function difyRunWorkflow() {
+    const btn = document.getElementById('dify-wf-btn');
+    btn.disabled = true; btn.textContent = '⏳ 运行中…';
+    try {
+        const inputs = JSON.parse(document.getElementById('dify-wf-inputs').value || '{}');
+        const res = await difyMCP('dify_run_workflow', {inputs_json: JSON.stringify(inputs)});
+        document.getElementById('dify-wf-status').textContent = res.status || 'done';
+        document.getElementById('dify-wf-time').textContent = (res.elapsed_time || 0).toFixed(2);
+        document.getElementById('dify-wf-tokens').textContent = res.total_tokens || 0;
+        document.getElementById('dify-wf-output').textContent = JSON.stringify(res.outputs || res, null, 2);
+        document.getElementById('dify-wf-result').classList.remove('hidden');
+    } catch(e) {
+        document.getElementById('dify-wf-output').textContent = 'Error: ' + e.message;
+        document.getElementById('dify-wf-result').classList.remove('hidden');
+    }
+    btn.disabled = false; btn.textContent = '运行工作流';
+}
+
+// ===================== Digital Human =====================
+let dhCurrentAvatar = '', dhAnimTimer = null, dhIdleTimer = null;
+
+document.getElementById('dh-speed')?.addEventListener('input', function() {
+    document.getElementById('dh-speed-val').textContent = parseFloat(this.value).toFixed(1) + 'x';
+});
+
+async function dhLoadVoices() {
+    try {
+        const r = await fetch('/mcp', {
+            method:'POST', headers:{'Content-Type':'application/json'},
+            body: JSON.stringify({jsonrpc:'2.0',method:'tools/call',params:{name:'tts_list_voices',arguments:{language:'zh-CN',gender:''}},id:'dhv'})
+        });
+        const d = await r.json();
+        const voices = JSON.parse(d.result.content[0].text);
+        const sel = document.getElementById('dh-voice');
+        sel.innerHTML = voices.map(v => {
+            const g = v.gender==='female'?'♀':'♂';
+            return `<option value="${v.id}">${g} ${v.name}</option>`;
+        }).join('');
+    } catch(e) {}
+}
+
+async function dhLoadAvatars() {
+    try {
+        const r = await fetch('/mcp', {
+            method:'POST', headers:{'Content-Type':'application/json'},
+            body: JSON.stringify({jsonrpc:'2.0',method:'tools/call',params:{name:'dh_list_avatars',arguments:{}},id:'dha'})
+        });
+        const d = await r.json();
+        const avatars = JSON.parse(d.result.content[0].text);
+        const el = document.getElementById('dh-avatar-list');
+        if (!avatars.length) { el.innerHTML = '<p class="col-span-3 text-sm text-slate-500 text-center py-4">暂无形象</p>'; return; }
+        el.innerHTML = avatars.map(a => `
+            <div class="cursor-pointer rounded-lg overflow-hidden border border-slate-600 hover:border-blue-500 transition-all ${a.id===dhCurrentAvatar?'border-blue-500':''}" onclick="dhSelectAvatar('${a.id}','${a.url}')">
+                <img src="${a.url}" style="width:100%;aspect-ratio:1;object-fit:cover">
+                <div class="text-xs text-center py-1 truncate px-1">${a.name}</div>
+            </div>
+        `).join('');
+        // Auto-select first if none selected
+        if (!dhCurrentAvatar && avatars.length) dhSelectAvatar(avatars[0].id, avatars[0].url);
+    } catch(e) {}
+}
+
+function dhSelectAvatar(id, url) {
+    dhCurrentAvatar = id;
+    const img = document.getElementById('dh-avatar-img');
+    img.src = url; img.style.display = 'block';
+    document.getElementById('dh-avatar-placeholder').style.display = 'none';
+    document.getElementById('dh-avatar-name').textContent = id;
+    document.getElementById('dh-info-avatar').textContent = id;
+    // Show animation overlays
+    document.getElementById('dh-blink-l').style.display = 'block';
+    document.getElementById('dh-blink-r').style.display = 'block';
+    document.getElementById('dh-mouth').style.display = 'block';
+    dhStartIdle();
+    // Set as default
+    fetch('/mcp', {
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({jsonrpc:'2.0',method:'tools/call',params:{name:'dh_set_default_avatar',arguments:{avatar_id:id}},id:'dhs'})
+    }).catch(()=>{});
+    dhLoadAvatars(); // refresh selection highlight
+}
+
+async function dhUploadAvatar(input) {
+    if (!input.files.length) return;
+    const formData = new FormData();
+    formData.append('file', input.files[0]);
+    try {
+        const r = await fetch('/admin/digital_human/upload', { method:'POST', body: formData });
+        const res = await r.json();
+        if (res.id) {
+            dhSelectAvatar(res.id, res.url);
+            dhLoadAvatars();
+        }
+    } catch(e) { console.error(e); }
+    input.value = '';
+}
+
+// --- Idle animation: blink ---
+function dhStartIdle() {
+    if (dhIdleTimer) clearInterval(dhIdleTimer);
+    dhIdleTimer = setInterval(() => {
+        if (document.getElementById('dh-info-state').textContent === '说话中') return;
+        dhBlink();
+    }, 3000 + Math.random()*2000);
+}
+function dhBlink() {
+    const l = document.getElementById('dh-blink-l'), r = document.getElementById('dh-blink-r');
+    l.style.height = '10px'; r.style.height = '10px';
+    setTimeout(() => { l.style.height = '4px'; r.style.height = '4px'; }, 150);
+}
+
+// --- Talking animation: mouth sync ---
+function dhStartTalking() {
+    document.getElementById('dh-info-state').textContent = '说话中';
+    document.getElementById('dh-info-state').className = 'text-green-400';
+    const wrap = document.getElementById('dh-avatar-wrap');
+    wrap.style.borderColor = '#3b82f6';
+    wrap.style.boxShadow = '0 0 30px rgba(59,130,246,0.3)';
+    const mouth = document.getElementById('dh-mouth');
+    // Mouth animation using audio analyzer or simple timer
+    let open = false;
+    dhAnimTimer = setInterval(() => {
+        open = !open;
+        mouth.style.height = open ? (8 + Math.random()*10) + 'px' : '4px';
+        mouth.style.width = open ? (16 + Math.random()*8) + 'px' : '20px';
+        // Subtle head sway
+        const sway = (Math.random()-0.5)*2;
+        document.getElementById('dh-avatar-img').style.transform = `rotate(${sway}deg)`;
+    }, 120);
+}
+function dhStopTalking() {
+    if (dhAnimTimer) { clearInterval(dhAnimTimer); dhAnimTimer = null; }
+    document.getElementById('dh-info-state').textContent = '空闲';
+    document.getElementById('dh-info-state').className = 'text-slate-300';
+    const wrap = document.getElementById('dh-avatar-wrap');
+    wrap.style.borderColor = '#334155';
+    wrap.style.boxShadow = 'none';
+    document.getElementById('dh-mouth').style.height = '4px';
+    document.getElementById('dh-mouth').style.width = '20px';
+    document.getElementById('dh-avatar-img').style.transform = 'rotate(0deg)';
+}
+
+// --- Speak: TTS + animation ---
+async function dhSpeak() {
+    const text = document.getElementById('dh-speak-text').value.trim();
+    if (!text) return;
+    if (!dhCurrentAvatar) { alert('请先上传或选择一个形象'); return; }
+    const voice = document.getElementById('dh-voice').value;
+    const speed = parseFloat(document.getElementById('dh-speed').value);
+    const btn = document.getElementById('dh-speak-btn');
+    btn.disabled = true; btn.textContent = '⏳ 合成中…';
+
+    try {
+        // Step 1: TTS generate audio
+        const r = await fetch('/mcp', {
+            method:'POST', headers:{'Content-Type':'application/json'},
+            body: JSON.stringify({jsonrpc:'2.0',method:'tools/call',params:{name:'tts_generate_audio',arguments:{text,voice_id:voice,speed}},id:'dh_tts_'+Date.now()})
+        });
+        const d = await r.json();
+        if (!d.result || d.result.isError) throw new Error('TTS failed');
+        const ttsRes = JSON.parse(d.result.content[0].text);
+
+        // Step 2: Play audio + animate
+        const audio = document.getElementById('dh-audio');
+        audio.src = '/admin/audio/' + ttsRes.name;
+        btn.textContent = '🗣️ 说话中…';
+        dhStartTalking();
+        audio.play().catch(()=>{});
+        audio.onended = () => {
+            dhStopTalking();
+            btn.disabled = false;
+            btn.textContent = '🗣️ 开始说话';
+        };
+        audio.onerror = () => {
+            dhStopTalking();
+            btn.disabled = false;
+            btn.textContent = '🗣️ 开始说话';
+        };
+    } catch(e) {
+        console.error(e);
+        dhStopTalking();
+        btn.disabled = false;
+        btn.textContent = '🗣️ 开始说话';
+    }
+}
+
+// ===================== LLM =====================
+let llmChatHistory = [];
+
+async function llmMCP(toolName, args) {
+    const r = await fetch('/mcp', {
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({jsonrpc:'2.0',method:'tools/call',params:{name:toolName,arguments:args},id:'llm_'+Date.now()})
+    });
+    const d = await r.json();
+    if (d.result && !d.result.isError) return JSON.parse(d.result.content[0].text);
+    throw new Error(d.result?.content?.[0]?.text || 'LLM call failed');
+}
+
+async function llmLoadEngines() {
+    try {
+        const engines = await llmMCP('llm_list_engines', {});
+        const el = document.getElementById('llm-engines');
+        const sel = document.getElementById('llm-engine');
+        if (!engines.length) {
+            el.innerHTML = '<p class="text-sm text-amber-400 text-center py-2">未配置 LLM 引擎<br><span class="text-xs text-slate-500">设置 DEEPSEEK_API_KEY 或 OPENAI_API_KEY 环境变量</span></p>';
+            sel.innerHTML = '<option value="">无引擎</option>';
+            return;
+        }
+        el.innerHTML = engines.map(e =>
+            `<div class="card p-3 text-xs ${e.is_default?'border-blue-500':''}">
+                <div class="flex justify-between"><span class="text-blue-400 font-semibold">${e.id}</span>${e.is_default?'<span class="badge bg-blue-900 text-blue-300">默认</span>':''}</div>
+                <div class="text-slate-400 mt-1">${e.engine} · ${e.default_model||''}</div>
+                <button class="text-xs text-blue-400 mt-1" onclick="llmSwitchEngine('${e.id}')">设为默认</button>
+            </div>`
+        ).join('');
+        sel.innerHTML = engines.map(e => `<option value="${e.id}" ${e.is_default?'selected':''}>${e.id} (${e.engine})</option>`).join('');
+        sel.onchange = () => llmLoadModels(sel.value);
+        llmLoadModels(sel.value);
+    } catch(e) {
+        document.getElementById('llm-engines').innerHTML = `<p class="text-sm text-amber-400 text-center py-2">未启用 LLM 插件<br><span class="text-xs text-slate-500">设置 API Key 环境变量后重启</span></p>`;
+    }
+}
+
+async function llmLoadModels(engine) {
+    try {
+        const models = await llmMCP('llm_list_models', {engine: engine||''});
+        const el = document.getElementById('llm-models-list');
+        const sel = document.getElementById('llm-model');
+        el.innerHTML = models.map(m =>
+            `<div class="card p-2 text-xs cursor-pointer hover:border-blue-500" onclick="document.getElementById('llm-model').value='${m.id}'">
+                <span class="text-blue-400">${m.id}</span> <span class="text-slate-500">${m.description||''}</span>
+            </div>`
+        ).join('');
+        sel.innerHTML = '<option value="">默认模型</option>' + models.map(m => `<option value="${m.id}">${m.name||m.id}</option>`).join('');
+    } catch(e) {}
+}
+
+async function llmSwitchEngine(name) {
+    try { await llmMCP('llm_switch_engine', {engine_name:name}); llmLoadEngines(); } catch(e) { alert(e.message); }
+}
+
+function llmRenderMessages() {
+    const el = document.getElementById('llm-messages');
+    if (!llmChatHistory.length) { el.innerHTML = '<p class="text-sm text-slate-500 text-center">开始对话…</p>'; return; }
+    el.innerHTML = llmChatHistory.map(m => {
+        const isUser = m.role === 'user';
+        return `<div class="flex ${isUser?'justify-end':'justify-start'}"><div class="max-w-[80%] p-2 rounded text-sm ${isUser?'bg-blue-900 text-blue-100':'bg-slate-700 text-slate-200'}">${m.content.replace(/\n/g,'<br>')}</div></div>`;
+    }).join('');
+    el.scrollTop = el.scrollHeight;
+}
+
+async function llmSend() {
+    const input = document.getElementById('llm-input');
+    const msg = input.value.trim();
+    if (!msg) return;
+    input.value = '';
+    llmChatHistory.push({role:'user', content:msg});
+    llmRenderMessages();
+    try {
+        const res = await llmMCP('llm_chat', {
+            message: msg,
+            engine: document.getElementById('llm-engine').value,
+            model: document.getElementById('llm-model').value,
+            system_prompt: document.getElementById('llm-system').value,
+            temperature: parseFloat(document.getElementById('llm-temp').value) || 0.7,
+        });
+        llmChatHistory.push({role:'assistant', content:res.content});
+        llmRenderMessages();
+    } catch(e) {
+        llmChatHistory.push({role:'assistant', content:'❌ ' + e.message});
+        llmRenderMessages();
+    }
+}
+
+function llmClear() { llmChatHistory = []; llmRenderMessages(); }
+
+// ===================== Video =====================
+
+async function videoMCP(toolName, args) {
+    const r = await fetch('/mcp', {
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({jsonrpc:'2.0',method:'tools/call',params:{name:toolName,arguments:args},id:'vid_'+Date.now()})
+    });
+    const d = await r.json();
+    if (d.result && !d.result.isError) return JSON.parse(d.result.content[0].text);
+    throw new Error(d.result?.content?.[0]?.text || 'Video call failed');
+}
+
+async function videoLoadEngines() {
+    try {
+        const engines = await videoMCP('video_list_engines', {});
+        const el = document.getElementById('video-engines');
+        const sel = document.getElementById('video-engine');
+        if (!engines.length) {
+            el.innerHTML = '<p class="text-sm text-amber-400 text-center py-2">未配置视频引擎<br><span class="text-xs text-slate-500">在 main.py 中注册 VideoEngine</span></p>';
+            sel.innerHTML = '<option value="">无引擎</option>';
+            return;
+        }
+        el.innerHTML = engines.map(e =>
+            `<div class="card p-3 text-xs ${e.is_default?'border-green-500':''}">
+                <div class="flex justify-between"><span class="text-green-400 font-semibold">${e.id}</span>${e.is_default?'<span class="badge bg-green-900 text-green-300">默认</span>':''}</div>
+                <div class="text-slate-400 mt-1">${e.engine} · ${e.api_url||''}</div>
+            </div>`
+        ).join('');
+        sel.innerHTML = engines.map(e => `<option value="${e.id}" ${e.is_default?'selected':''}>${e.id} (${e.engine})</option>`).join('');
+    } catch(e) {
+        document.getElementById('video-engines').innerHTML = '<p class="text-sm text-amber-400 text-center py-2">未启用视频插件<br><span class="text-xs text-slate-500">注册 VideoEngine 后重启</span></p>';
+    }
+}
+
+async function videoLoadQuickVoices() {
+    try {
+        const r = await fetch('/mcp', {method:'POST',headers:{'Content-Type':'application/json'},
+            body:JSON.stringify({jsonrpc:'2.0',method:'tools/call',params:{name:'tts_list_voices',arguments:{language:'zh'}},id:'vv_'+Date.now()})});
+        const d = await r.json();
+        if (d.result && !d.result.isError) {
+            const voices = JSON.parse(d.result.content[0].text);
+            const sel = document.getElementById('video-quick-voice');
+            sel.innerHTML = voices.slice(0,30).map(v => `<option value="${v.ShortName||v.short_name||v}">${v.ShortName||v.short_name||v}</option>`).join('');
+        }
+    } catch(e) {}
+}
+
+async function videoGenerate() {
+    const btn = document.getElementById('video-gen-btn');
+    btn.disabled = true; btn.textContent = '⏳ 生成中…';
+    document.getElementById('video-status').textContent = '生成中…';
+    try {
+        const res = await videoMCP('video_generate', {
+            image_path: document.getElementById('video-image').value,
+            audio_path: document.getElementById('video-audio').value,
+            engine: document.getElementById('video-engine').value,
+        });
+        document.getElementById('video-player').src = res.url || res.video_path;
+        document.getElementById('video-result-info').textContent = JSON.stringify(res, null, 2);
+        document.getElementById('video-result').classList.remove('hidden');
+        document.getElementById('video-status').textContent = '✅ 完成';
+    } catch(e) {
+        document.getElementById('video-status').textContent = '❌ ' + e.message;
+        document.getElementById('video-result-info').textContent = e.message;
+        document.getElementById('video-result').classList.remove('hidden');
+    }
+    btn.disabled = false; btn.textContent = '🎬 生成视频';
+}
+
+async function videoQuickGenerate() {
+    const btn = document.getElementById('video-quick-btn');
+    const text = document.getElementById('video-quick-text').value.trim();
+    if (!text) { alert('请输入文字'); return; }
+    btn.disabled = true; btn.textContent = '⏳ 文字→语音→视频…';
+    try {
+        // Step1: TTS
+        const ttsR = await fetch('/mcp', {method:'POST',headers:{'Content-Type':'application/json'},
+            body:JSON.stringify({jsonrpc:'2.0',method:'tools/call',params:{name:'tts_generate_audio',arguments:{
+                text, voice_id: document.getElementById('video-quick-voice').value
+            }},id:'vq1_'+Date.now()})});
+        const ttsD = await ttsR.json();
+        if (!ttsD.result || ttsD.result.isError) throw new Error('TTS failed');
+        const ttsRes = JSON.parse(ttsD.result.content[0].text);
+        btn.textContent = '⏳ 语音→视频…';
+        // Step2: Video
+        const res = await videoMCP('video_generate', {
+            image_path: document.getElementById('video-quick-image').value,
+            audio_path: ttsRes.path || ttsRes.file_path,
+            engine: document.getElementById('video-engine').value,
+        });
+        document.getElementById('video-quick-player').src = res.url || res.video_path;
+        document.getElementById('video-quick-result').classList.remove('hidden');
+    } catch(e) { alert('生成失败: '+e.message); }
+    btn.disabled = false; btn.textContent = '⚡ 一键生成';
+}
+
+// ===================== API Hub =====================
+let hubPipelines = [];
+
+async function hubMCP(toolName, args) {
+    const r = await fetch('/mcp', {
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({jsonrpc:'2.0',method:'tools/call',params:{name:toolName,arguments:args},id:'hub_'+Date.now()})
+    });
+    const d = await r.json();
+    if (d.result && !d.result.isError) return JSON.parse(d.result.content[0].text);
+    throw new Error(d.result?.content?.[0]?.text || 'Hub call failed');
+}
+
+const groupColors = {tts:'bg-purple-900 text-purple-300',dify:'bg-blue-900 text-blue-300',digital_human:'bg-emerald-900 text-emerald-300',hub:'bg-amber-900 text-amber-300',resume:'bg-pink-900 text-pink-300',ai:'bg-pink-900 text-pink-300',other:'bg-slate-700 text-slate-300'};
+const groupIcons = {tts:'🔊',dify:'🤖',digital_human:'🧑',hub:'🔗',resume:'📄',ai:'🧠',other:'⚙️'};
+const groupNames = {tts:'语音合成',dify:'Dify',digital_human:'数字人',hub:'接口平台',resume:'简历筛选',ai:'AI',other:'其他'};
+
+async function hubRefresh() {
+    try {
+        const groups = await hubMCP('hub_connector_groups', {});
+        const el = document.getElementById('hub-connectors');
+        let html = '';
+        for (const [group, connectors] of Object.entries(groups)) {
+            const icon = groupIcons[group]||'⚙️';
+            const name = groupNames[group]||group;
+            const color = groupColors[group]||groupColors.other;
+            html += `<div class="mb-1"><div class="flex items-center gap-2 mb-2"><span class="badge ${color}">${icon} ${name}</span><span class="text-xs text-slate-500">${connectors.length} 个接口</span></div>`;
+            html += '<div class="grid grid-cols-1 md:grid-cols-2 gap-2">';
+            for (const c of connectors) {
+                const lat = c.avg_latency_ms > 0 ? `${c.avg_latency_ms}ms` : '-';
+                html += `<div class="card p-3 text-xs cursor-pointer hover:border-blue-500" onclick="document.getElementById('hub-call-name').value='${c.name}'">
+                    <div class="flex justify-between"><span class="text-blue-400 font-mono">${c.name}</span><span class="text-slate-500">${c.call_count}次 · ${lat}</span></div>
+                    <div class="text-slate-400 mt-1 truncate">${c.description||''}</div>
+                </div>`;
+            }
+            html += '</div></div>';
+        }
+        el.innerHTML = html || '<p class="text-slate-500 text-center">无接口</p>';
+    } catch(e) { console.error(e); }
+    hubLoadPipelines();
+}
+
+async function hubLoadPipelines() {
+    try {
+        hubPipelines = await hubMCP('hub_list_pipelines', {});
+        const el = document.getElementById('hub-pipelines');
+        const sel = document.getElementById('hub-run-select');
+        if (!hubPipelines.length) {
+            el.innerHTML = '<p class="text-sm text-slate-500 text-center py-2">无管道</p>';
+            sel.innerHTML = '<option value="">无管道</option>';
+            return;
+        }
+        el.innerHTML = hubPipelines.map(p =>
+            `<div class="card p-2 text-xs">
+                <div class="flex justify-between"><span class="font-semibold text-blue-400">${p.name}</span><span class="text-slate-500">${p.steps.length}步</span></div>
+                <div class="text-slate-400 mt-0.5">${p.steps.map(s=>s.connector).join(' → ')}</div>
+            </div>`
+        ).join('');
+        sel.innerHTML = hubPipelines.map(p => `<option value="${p.id}">${p.name} (${p.steps.length}步)</option>`).join('');
+        sel.onchange = () => {
+            const p = hubPipelines.find(x=>x.id===sel.value);
+            if (p) document.getElementById('hub-run-info').innerHTML = `<span class="text-slate-300">${p.steps.map(s=>s.connector).join(' → ')}</span>`;
+        };
+        sel.onchange();
+    } catch(e) { console.error(e); }
+    hubLoadHistory();
+}
+
+async function hubLoadHistory() {
+    try {
+        const hist = await hubMCP('hub_run_history', {limit:10});
+        const el = document.getElementById('hub-history');
+        if (!hist.length) { el.innerHTML = '<p class="text-slate-500 text-center py-2">暂无记录</p>'; return; }
+        el.innerHTML = hist.map(h =>
+            `<div class="card p-2 ${h.status==='success'?'border-green-800':'border-red-800'}">
+                <div class="flex justify-between"><span class="text-slate-300">${h.pipeline}</span><span class="${h.status==='success'?'text-green-400':'text-red-400'}">${h.status}</span></div>
+                <div class="text-slate-500">${h.total_time_ms}ms · ${h.steps.length}步</div>
+            </div>`
+        ).join('');
+    } catch(e) {}
+}
+
+async function hubRunPipeline() {
+    const pid = document.getElementById('hub-run-select').value;
+    if (!pid) return;
+    const btn = document.getElementById('hub-run-btn');
+    btn.disabled = true; btn.textContent = '⏳ 执行中…';
+    try {
+        const input = document.getElementById('hub-run-input').value || '{}';
+        const res = await hubMCP('hub_run_pipeline', {pipeline_id:pid, input_json:input});
+        document.getElementById('hub-run-status').textContent = res.status;
+        document.getElementById('hub-run-status').className = res.status==='success'?'text-green-400':'text-red-400';
+        document.getElementById('hub-run-time').textContent = res.total_time_ms;
+        document.getElementById('hub-run-steps').innerHTML = (res.steps||[]).map(s =>
+            `<div class="flex justify-between text-xs"><span class="font-mono text-slate-300">Step ${s.step}: ${s.connector}</span><span class="${s.status==='ok'?'text-green-400':'text-red-400'}">${s.status} ${s.latency_ms?s.latency_ms+'ms':s.error||''}</span></div>`
+        ).join('');
+        document.getElementById('hub-run-output').textContent = JSON.stringify(res.output||res, null, 2);
+        document.getElementById('hub-run-result').classList.remove('hidden');
+        hubLoadHistory();
+    } catch(e) {
+        document.getElementById('hub-run-output').textContent = 'Error: '+e.message;
+        document.getElementById('hub-run-result').classList.remove('hidden');
+    }
+    btn.disabled = false; btn.textContent = '🚀 执行管道';
+}
+
+async function hubDirectCall() {
+    const name = document.getElementById('hub-call-name').value.trim();
+    if (!name) return;
+    const argsStr = document.getElementById('hub-call-args').value || '{}';
+    try {
+        const res = await hubMCP('hub_call', {connector:name, arguments_json:argsStr});
+        const el = document.getElementById('hub-call-result');
+        el.textContent = JSON.stringify(res, null, 2);
+        el.classList.remove('hidden');
+    } catch(e) {
+        const el = document.getElementById('hub-call-result');
+        el.textContent = 'Error: '+e.message;
+        el.classList.remove('hidden');
+    }
+}
+
+async function hubCreatePipeline() {
+    const name = document.getElementById('hub-new-name').value.trim();
+    if (!name) { alert('请输入管道名称'); return; }
+    const desc = document.getElementById('hub-new-desc').value.trim();
+    const stepsStr = document.getElementById('hub-new-steps').value.trim() || '[]';
+    try {
+        await hubMCP('hub_create_pipeline', {name, description:desc, steps_json:stepsStr});
+        document.getElementById('hub-new-name').value = '';
+        document.getElementById('hub-new-desc').value = '';
+        document.getElementById('hub-new-steps').value = '';
+        hubLoadPipelines();
+    } catch(e) { alert('创建失败: '+e.message); }
+}
+
+// Init
+loadOverview(); loadTools(); loadResources(); loadPrompts(); loadServers(); loadPlugins(); loadConfig(); ttsLoadVoices(); dhLoadVoices(); dhLoadAvatars(); llmLoadEngines(); videoLoadEngines(); videoLoadQuickVoices(); hubRefresh();
+</script>
+</body>
+</html>
